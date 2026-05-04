@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>To-Do Pro</title>
+
+<style>
+  body {
+    font-family: Arial;
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+
+  .card {
+    background: white;
+    padding: 20px;
+    width: 340px;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    text-align: center;
+  }
+
+  input, button {
+    width: 100%;
+    padding: 10px;
+    margin: 5px 0;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+  }
+
+  button {
+    background: #4facfe;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  ul {
+    padding: 0;
+  }
+
+  li {
+    list-style: none;
+    background: #f1f1f1;
+    margin: 5px 0;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .time {
+    font-size: 12px;
+    color: gray;
+  }
+
+  .del {
+    background: red;
+    border: none;
+    color: white;
+    padding: 5px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="card">
+  <h2>To-Do Alarm 🔔</h2>
+
+  <button onclick="enableSound()">🔊 Aktifkan Alarm</button>
+
+  <input type="text" id="task" placeholder="Tugas...">
+  <input type="time" id="time">
+
+  <button onclick="addTask()">Tambah</button>
+
+  <ul id="list"></ul>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let soundEnabled = false;
+
+// aktifkan suara
+function enableSound() {
+  let audio = new Audio();
+  audio.play().catch(()=>{});
+  soundEnabled = true;
+  alert("🔊 Alarm aktif!");
+}
+
+// simpan ke localStorage
+function save() {
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+// tambah tugas
+function addTask() {
+  let task = document.getElementById("task").value;
+  let time = document.getElementById("time").value;
+
+  if (!task || !time) return alert("Isi tugas & waktu!");
+
+  tasks.push({
+    id: Date.now(),
+    task,
+    time,
+    done: false
+  });
+
+  save();
+  render();
+
+  taskInput.value = "";
+}
+
+// hapus tugas
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+// tampilkan
+function render() {
+  let list = document.getElementById("list");
+  list.innerHTML = "";
+
+  tasks.forEach(t => {
+    list.innerHTML += `
+      <li>
+        <div>
+          <b>${t.task}</b><br>
+          <span class="time">⏰ ${t.time}</span>
+        </div>
+        <button class="del" onclick="deleteTask(${t.id})">X</button>
+      </li>
+    `;
+  });
+}
+
+// suara alarm
+function playAlarm() {
+  let audio = new Audio("https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg");
+  audio.play();
+}
+
+// cek alarm
+setInterval(() => {
+  let now = new Date();
+  let currentTime =
+    String(now.getHours()).padStart(2,"0") + ":" +
+    String(now.getMinutes()).padStart(2,"0");
+
+  tasks.forEach(t => {
+    if (t.time === currentTime && !t.done) {
+      t.done = true;
+      save();
+
+      alert("🔔 WAKTU TUGAS: " + t.task);
+
+      if (soundEnabled) playAlarm();
+
+      render();
+    }
+  });
+}, 10000);
+
+// load awal
+render();
+</script>
+
+</body>
+</html>
